@@ -100,6 +100,11 @@ func Run(options *RunOptions) error {
 		return err
 	}
 
+	// Paths that a slice wants to keep after mutation but which are
+	// extracted from a different package because of "prefer". The preferred
+	// package might list them with "until: mutate".
+	preferKeep := make(map[string]bool)
+
 	// Build information to process the selection.
 	extract := make(map[string]map[string][]tarball.ExtractInfo)
 	for _, slice := range options.Selection.Slices {
@@ -117,6 +122,9 @@ func Run(options *RunOptions) error {
 				continue
 			}
 			if preferredPkg, ok := prefers[targetPath]; ok && preferredPkg.Name != slice.Package {
+				if pathInfo.Until == setup.UntilNone {
+					preferKeep[targetPath] = true
+				}
 				continue
 			}
 
@@ -205,11 +213,12 @@ func Run(options *RunOptions) error {
 			}
 			inSliceContents = true
 			mutable = mutable || pathInfo.Mutable
-			if pathInfo.Until == setup.UntilNone {
+			keep := pathInfo.Until == setup.UntilNone || preferKeep[extractInfo.Path]
+			if keep {
 				until = setup.UntilNone
 			}
-			// Do not add paths with "until: mutate".
-			if pathInfo.Until != setup.UntilMutate {
+			// Do not add paths with "until: mutate", unless they are kept.
+			if keep {
 				err := report.Add(slice, entry)
 				if err != nil {
 					return err
@@ -287,6 +296,9 @@ func Run(options *RunOptions) error {
 	}
 	for relPath, slices := range relPaths {
 		until := setup.UntilMutate
+		if preferKeep[relPath] {
+			until = setup.UntilNone
+		}
 		for _, slice := range slices {
 			if slice.Contents[relPath].Until == setup.UntilNone {
 				until = setup.UntilNone
