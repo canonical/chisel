@@ -442,7 +442,7 @@ func (s *httpSuite) TestArchiveLabels(c *C) {
 	}, {
 		summary: "Unknown label",
 		label:   "Unknown",
-		err:     "corrupted archive InRelease file: no Ubuntu section",
+		err:     "corrupted archive InRelease file: Ubuntu section has 0 instances \\(should be 1\\)",
 	}}
 
 	for _, test := range tests {
