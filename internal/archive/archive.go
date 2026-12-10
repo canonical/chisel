@@ -124,13 +124,15 @@ func (a *ubuntuArchive) selectPackage(pkg string) (control.Section, *ubuntuIndex
 	var selectedSection control.Section
 	var selectedIndex *ubuntuIndex
 	for _, index := range a.indexes {
-		section := index.packages.Section(pkg)
-		if section != nil && section.Get("Filename") != "" {
-			version := section.Get("Version")
-			if selectedVersion == "" || deb.CompareVersions(selectedVersion, version) < 0 {
-				selectedVersion = version
-				selectedSection = section
-				selectedIndex = index
+		sections := index.packages.Section(pkg)
+		for _, section := range sections {
+			if section != nil && section.Get("Filename") != "" {
+				version := section.Get("Version")
+				if selectedVersion == "" || deb.CompareVersions(selectedVersion, version) < 0 {
+					selectedVersion = version
+					selectedSection = section
+					selectedIndex = index
+				}
 			}
 		}
 	}
@@ -351,13 +353,15 @@ func (index *ubuntuIndex) fetchRelease() error {
 	if index.archive.options.Pro != "" {
 		label = proArchiveInfo[index.archive.options.Pro].Label
 	}
-	section := ctrl.Section(label)
-	if section == nil {
-		return fmt.Errorf("corrupted archive InRelease file: no %s section", label)
-	}
-	logf("Release date: %s", section.Get("Date"))
 
-	index.release = section
+	sections := ctrl.Section(label)
+	if len(sections) > 1 || len(sections) == 0 || sections == nil {
+		return fmt.Errorf("corrupted archive InRelease file: %s section has %d instances (should be 1)", label, len(sections))
+	}
+	logf("Release date: %s", sections[0].Get("Date"))
+
+	index.release = sections[0]
+
 	return nil
 }
 

@@ -15,7 +15,7 @@ import (
 // that are relatively few fields long.
 
 type File interface {
-	Section(key string) Section
+	Section(key string) []Section
 }
 
 type Section interface {
@@ -27,13 +27,17 @@ type ctrlFile struct {
 	// to convert it all at once and remaining operations will not involve
 	// the GC for the individual string data.
 	content    string
-	sections   map[string]ctrlPos
+	sections   map[string][]ctrlPos
 	sectionKey string
 }
 
-func (f *ctrlFile) Section(key string) Section {
-	if pos, ok := f.sections[key]; ok {
-		return &ctrlSection{f.content[pos.start:pos.end]}
+func (f *ctrlFile) Section(key string) []Section {
+	if list, ok := f.sections[key]; ok {
+		var ret []Section
+		for _, el := range list {
+			ret = append(ret, &ctrlSection{f.content[el.start:el.end]})
+		}
+		return ret
 	}
 	return nil
 }
@@ -111,7 +115,7 @@ func ParseReader(sectionKey string, content io.Reader) (File, error) {
 func ParseString(sectionKey, content string) (File, error) {
 	skey := sectionKey + ": "
 	skeylen := len(skey)
-	sections := make(map[string]ctrlPos)
+	sections := make(map[string][]ctrlPos)
 	start := 0
 	pos := start
 	for pos < len(content) {
@@ -129,7 +133,7 @@ func ParseString(sectionKey, content string) (File, error) {
 			} else {
 				end += pos
 			}
-			sections[content[pos:eol]] = ctrlPos{start, end}
+			sections[content[pos:eol]] = append(sections[content[pos:eol]], ctrlPos{start, end})
 			pos = end + 2
 			start = pos
 		} else {

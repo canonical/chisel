@@ -63,7 +63,7 @@ func (s *S) TestParseString(c *C) {
 	for skey, svalues := range testFileResults {
 		section := file.Section(skey)
 		for key, value := range svalues {
-			c.Assert(section.Get(key), Equals, value, Commentf("Section %q / Key %q", skey, key))
+			c.Assert(section[0].Get(key), Equals, value, Commentf("Section %q / Key %q", skey, key))
 		}
 	}
 }
@@ -75,7 +75,7 @@ func (s *S) TestParseReader(c *C) {
 	for skey, svalues := range testFileResults {
 		section := file.Section(skey)
 		for key, value := range svalues {
-			c.Assert(section.Get(key), Equals, value, Commentf("Section %q / Key %q", skey, key))
+			c.Assert(section[0].Get(key), Equals, value, Commentf("Section %q / Key %q", skey, key))
 		}
 	}
 }
@@ -108,7 +108,7 @@ func BenchmarkSectionGet(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		section := file.Section("util-linux")
-		value := section.Get("Description")
+		value := section[0].Get("Description")
 		if value != "miscellaneous system utilities" {
 			b.Fatalf("Unexpected package description: %q", value)
 		}
